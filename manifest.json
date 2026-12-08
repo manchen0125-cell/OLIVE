@@ -1,0 +1,12 @@
+{
+  "name": "拓昶貿易(股)經營看板",
+  "short_name": "拓昶經營看板",
+  "lang": "zh-Hant-TW",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#eef2f8",
+  "theme_color": "#122748",
+  "icons": [
+    { "src": "./icon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}
