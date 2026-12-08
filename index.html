@@ -1,0 +1,443 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#122748">
+  <title>拓昶貿易(股)經營看板</title>
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" href="./icon.svg" type="image/svg+xml">
+  <script>
+    const COMPANY = "拓昶貿易(股)";
+    const BOARD = "olive-rors";
+    const METRICS = [
+      { id: "m1", name: "應收帳款逾期 60 天以上金額", unit: "萬元", target: 0, red: 100, better: "lower" },
+      { id: "m2", name: "45 天以上沒下單的主力客戶", unit: "家", target: 0, red: 2, better: "lower" },
+      { id: "m3", name: "延誤中的訂單", unit: "筆", target: 0, red: 3, better: "lower" }
+    ];
+    const APP_VERSION = "1";
+  </script>
+  <style>
+    :root { font: 16px/1.5 system-ui, "Microsoft JhengHei", sans-serif; color: #152746; background: #eef2f8; color-scheme: light; }
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+    button, input, select { font: inherit; }
+    button { cursor: pointer; }
+    [hidden] { display: none !important; }
+    :focus-visible { outline: 3px solid #3974da; outline-offset: 3px; }
+    .wrap { width: min(100% - 32px, 720px); margin-inline: auto; }
+    header { padding: calc(20px + env(safe-area-inset-top)) 0 19px; color: white; background: #122748; }
+    .header-inner, .card-head, .card-value, .summary, .dialog-head, .chart-labels { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    h1, h2, h3, p { margin: 0; }
+    h1 { font-size: clamp(1.22rem, 4.6vw, 1.85rem); line-height: 1.3; }
+    header p { margin-top: 6px; color: #d0dcef; font-size: .8rem; }
+    .qr-button, .close { padding: 8px 13px; min-width: 44px; min-height: 44px; border-radius: 10px; border: 1px solid #8595b0; background: transparent; color: inherit; font-weight: 750; }
+    .mode { padding: 12px 0; background: #dae5f4; }
+    .mode .wrap { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 12px; }
+    .mode span { font-size: .86rem; color: #354e71; }
+    main { padding-top: 18px; padding-bottom: calc(93px + env(safe-area-inset-bottom)); }
+    .summary { justify-content: flex-start; margin: 0 0 12px; font-weight: 750; font-size: 1.08rem; }
+    .summary b { display: inline-grid; place-items: center; min-width: 28px; padding: 1px 6px; border-radius: 7px; background: #f9e3e3; color: #ac222b; }
+    .card, .panel { background: white; border: 1px solid #d8e0ed; border-radius: 15px; padding: 16px; }
+    .card + .card { margin-top: 12px; }
+    .card h3 { font-size: 1rem; line-height: 1.35; }
+    .lamp { display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; border-radius: 99px; padding: 3px 9px; font-size: .82rem; font-weight: 750; }
+    .lamp::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: currentColor; }
+    .red { background: #fce8e8; color: #ac222b; }
+    .yellow { background: #fff0c9; color: #795100; }
+    .green { background: #dff3e9; color: #13633e; }
+    .card-value { align-items: baseline; flex-wrap: wrap; margin-top: 5px; }
+    .value { font-size: 2.6rem; font-weight: 800; line-height: 1.12; letter-spacing: -.035em; font-variant-numeric: tabular-nums; }
+    .unit, .delta, .reporter, .thresholds, .chart-labels, .hint { color: #49607f; font-size: .82rem; }
+    .unit { margin-left: 5px; }
+    .reporter { margin: 4px 0 8px; overflow-wrap: anywhere; }
+    .thresholds { display: flex; flex-wrap: wrap; gap: 6px 16px; }
+    .thresholds span::before { content: ""; display: inline-block; width: 13px; margin-right: 5px; vertical-align: middle; border-top: 2px dashed #21815d; }
+    .thresholds span + span::before { border-color: #bf4149; }
+    figure { margin: 6px 0 0; }
+    figure svg { display: block; width: 100%; height: 60px; }
+    .chart-labels { margin-top: 2px; }
+    nav { position: fixed; inset: auto 0 0; background: white; border-top: 1px solid #d8e0ed; padding: 7px 0 calc(7px + env(safe-area-inset-bottom)); }
+    nav .wrap, .qr-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    nav a, .qr-tabs button { display: grid; place-items: center; min-height: 44px; color: #314b70; border: 0; border-radius: 9px; background: #eef2f8; text-decoration: none; font-weight: 700; }
+    nav a[aria-current="page"], .qr-tabs button[aria-pressed="true"], .submit { background: #193c71; color: white; }
+    .panel h2, dialog h2 { font-size: 1.2rem; }
+    label { display: block; font-weight: 700; margin-top: 14px; }
+    input, select { width: 100%; margin-top: 5px; padding: 10px; min-height: 44px; border: 1px solid #9baec7; border-radius: 9px; background: white; color: #152746; }
+    .submit { width: 100%; border: 0; border-radius: 9px; padding: 11px; margin: 18px 0 7px; font-weight: 750; }
+    .submit:disabled { opacity: .55; }
+    .notice { margin: 0 0 10px; padding: 8px 10px; border-radius: 8px; background: #fff0c9; color: #684400; }
+    #form-status:not(:empty) { margin-top: 8px; font-weight: 700; }
+    dialog { border: 0; border-radius: 15px; color: inherit; padding: 16px; width: min(420px, 100% - 30px); }
+    dialog::backdrop { background: #122748b8; }
+    .dialog-head { margin-bottom: 10px; }
+    #qr-image { display: grid; place-items: center; margin: 12px 0; }
+    #qr-image svg { display: block; width: min(220px, 100%); height: auto; }
+    #qr-url { overflow-wrap: anywhere; color: #214981; margin: 6px 0; font-size: .86rem; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap header-inner">
+      <div><h1 id="title"></h1><p><span id="updated">更新時間 —</span> · <span id="version"></span></p></div>
+      <button id="open-qr" class="qr-button" type="button">QR</button>
+    </div>
+  </header>
+  <div class="mode"><div class="wrap"><strong id="mode-name"></strong><span id="mode-description"></span></div></div>
+  <main class="wrap">
+    <p id="version-notice" class="notice" role="status" hidden>有新版，3 秒後自動更新</p>
+    <p id="read-notice" class="notice" role="status" hidden></p>
+    <section id="dashboard" aria-label="看板">
+      <p class="summary" aria-live="polite">今天有 <b id="red-count">0</b> 個紅燈</p>
+      <div id="cards"></div>
+    </section>
+    <section id="input-page" class="panel" hidden>
+      <h2>回報數字</h2>
+      <form id="report-form">
+        <label for="metric">選擇數字</label>
+        <select id="metric" name="metric" required></select>
+        <label for="value" id="value-label">今天的數值</label>
+        <input id="value" name="value" type="number" min="0" step="any" inputmode="decimal" required>
+        <label for="reporter">回報人姓名</label>
+        <input id="reporter" name="reporter" type="text" maxlength="60" required>
+        <button id="submit" class="submit" type="submit">送出</button>
+        <p class="hint" id="storage-hint"></p>
+        <p id="form-status" role="status"></p>
+      </form>
+    </section>
+  </main>
+  <nav aria-label="分頁"><div class="wrap">
+    <a id="dashboard-link">看板</a><a id="input-link">回報數字</a>
+  </div></nav>
+  <dialog id="qr-dialog" aria-labelledby="qr-title">
+    <div class="dialog-head"><h2 id="qr-title">掃描 QR Code</h2><form method="dialog"><button class="close">關閉</button></form></div>
+    <div class="qr-tabs"><button id="qr-dashboard" type="button">看板本身</button><button id="qr-input" type="button">回報數字</button></div>
+    <div id="qr-image"></div><p id="qr-url"></p><p class="hint" id="qr-hint"></p>
+  </dialog>
+  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js" defer></script>
+  <script>
+    const MODES = {
+      local: ["💻 本機檔案", "只在這台電腦。別人、你的手機都打不開。", "這是你電腦裡的檔案位置，手機掃了打不開。要放上網才行。"],
+      web: ["🌐 已放上網", "大家都打得開；但回報的數字只存在『那一支手機』，別人看不到。", "大家都打得開；但現在回報的數字只存在對方的手機，你的看板看不到。"],
+      cloud: ["🔄 已接雲端資料庫", "大家的回報都存進同一個資料庫，10 秒內同步。", "回報會存進雲端資料庫，你的看板 10 秒內更新。"]
+    };
+    const isWeb = ["http:", "https:"].includes(location.protocol);
+    const storageKey = "board:" + BOARD;
+    const element = (id) => document.getElementById(id);
+    const formatNumber = new Intl.NumberFormat("zh-TW", { maximumFractionDigits: 10 }).format;
+    const formatTime = new Intl.DateTimeFormat("zh-TW", { hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format;
+    let mode = isWeb ? "web" : "local";
+    let config = null;
+    let readings = [];
+    let memory = [];
+    let memoryOnly = false;
+    let refreshSequence = 0;
+    let versionPending = false;
+
+    function localDay(offset = 0) {
+      const now = new Date();
+      const day = new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate() + offset));
+      return day.toISOString().slice(0, 10);
+    }
+
+    function sample(metric, index, day) {
+      const elapsed = Date.parse(day) / 86400000;
+      const fraction = 0.35 + 0.45 * Math.sin(elapsed * 1.7 + (index + 1) * 2.1);
+      return Math.round((metric.target + (metric.red - metric.target) * fraction) * 10) / 10;
+    }
+
+    function light(metric, value) {
+      if (metric.better === "lower" ? value > metric.red : value < metric.red) return ["red", "紅燈"];
+      if (metric.better === "lower" ? value <= metric.target : value >= metric.target) return ["green", "綠燈"];
+      return ["yellow", "黃燈"];
+    }
+
+    function viewUrl(input) {
+      const url = new URL(location.href);
+      url.hash = "";
+      if (!isWeb && location.protocol !== "file:") {
+        url.hash = input ? "input" : "dashboard";
+        return url;
+      }
+      url.search = input ? "?view=input" : "";
+      return url;
+    }
+
+    function showView() {
+      const input = new URL(location.href).searchParams.get("view") === "input" || location.hash === "#input";
+      element("dashboard").hidden = input;
+      element("input-page").hidden = !input;
+      element("dashboard-link").setAttribute("aria-current", input ? "false" : "page");
+      element("input-link").setAttribute("aria-current", input ? "page" : "false");
+    }
+
+    function localRead() {
+      if (!memoryOnly) {
+        try {
+          const saved = JSON.parse(localStorage.getItem(storageKey) || "[]");
+          if (Array.isArray(saved)) memory = saved;
+        } catch {
+          memoryOnly = true;
+        }
+      }
+      return memory;
+    }
+
+    function updateStorageHint() {
+      element("storage-hint").textContent = config ? "送出後，數字會存進雲端資料庫。"
+        : memoryOnly ? "回報暫存在這個頁面，重新整理後會清除。"
+        : "送出後，數字會存在目前使用的裝置。";
+    }
+
+    async function readConfig() {
+      try {
+        const response = await fetch("config.json?t=" + Date.now(), { cache: "no-store" });
+        return response.ok ? (await response.text()).trim() : "";
+      } catch {
+        return "";
+      }
+    }
+
+    function apiHeaders() {
+      return { apikey: config.supabaseKey, "Content-Type": "application/json" };
+    }
+
+    function apiUrl() {
+      return config.supabaseUrl.replace(/\/+$/, "") + "/rest/v1/readings";
+    }
+
+    function chart(metric, values) {
+      const min = Math.min(metric.target, metric.red, ...values);
+      const max = Math.max(metric.target, metric.red, ...values);
+      const y = (value) => (55 - 50 * (value - min) / (max - min || 1)).toFixed(2);
+      const points = values.map((value, index) => (4 + index * 232 / 13).toFixed(2) + "," + y(value)).join(" ");
+      return `<svg viewBox="0 0 240 60" preserveAspectRatio="none" role="img" aria-label="最近 14 天趨勢，綠色虛線為目標，紅色虛線為紅燈線">
+        <line x1="0" x2="240" y1="${y(metric.target)}" y2="${y(metric.target)}" stroke="#21815d" stroke-dasharray="4 3" vector-effect="non-scaling-stroke"/>
+        <line x1="0" x2="240" y1="${y(metric.red)}" y2="${y(metric.red)}" stroke="#bf4149" stroke-dasharray="4 3" vector-effect="non-scaling-stroke"/>
+        <polyline points="${points}" fill="none" stroke="#245caa" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+        <circle cx="236" cy="${y(values.at(-1))}" r="2.5" fill="#245caa"/>
+      </svg>`;
+    }
+
+    function renderCards() {
+      const days = Array.from({ length: 14 }, (_, index) => localDay(index - 13));
+      const latest = new Map();
+      for (const row of readings) {
+        if (row.value === null || !Number.isFinite(Number(row.value))) continue;
+        const key = row.metric + "/" + row.day;
+        if (!latest.has(key) || Date.parse(row.created_at) >= Date.parse(latest.get(key).created_at)) latest.set(key, row);
+      }
+      let redCount = 0;
+      const cards = METRICS.map((metric, index) => {
+        const series = days.map((day) => latest.get(metric.id + "/" + day));
+        const values = series.map((row, dayIndex) => row ? Number(row.value) : sample(metric, index, days[dayIndex]));
+        const today = values.at(-1);
+        const delta = Math.round((today - values.at(-2)) * 1e10) / 1e10;
+        const [color, label] = light(metric, today);
+        if (color === "red") redCount++;
+        const card = document.createElement("article");
+        card.className = "card";
+        card.innerHTML = `<div class="card-head"><h3>${metric.name}</h3><span class="lamp ${color}">${label}</span></div>
+          <div class="card-value"><div><span class="value">${formatNumber(today)}</span><span class="unit">${metric.unit}</span></div>
+          <span class="delta">比昨天 ${delta === 0 ? "持平" : (delta > 0 ? "+" : "") + formatNumber(delta) + " " + metric.unit}</span></div>
+          <p class="reporter"></p>
+          <p class="thresholds"><span>目標 ${metric.target} ${metric.unit}</span><span>紅燈 ${metric.better === "lower" ? "超過" : "低於"} ${metric.red} ${metric.unit}</span></p>
+          <figure>${chart(metric, values)}<figcaption class="chart-labels"><span>${days[0].slice(5).replace("-", "/")}</span><span>今天</span></figcaption></figure>`;
+        const report = series.at(-1);
+        card.querySelector(".reporter").textContent = report
+          ? report.reporter + " 於 " + formatTime(new Date(report.created_at)) + " 回報"
+          : "今天還沒有人回報（顯示範例數字）";
+        return card;
+      });
+      const count = element("red-count");
+      if (count.textContent !== String(redCount)) count.textContent = redCount;
+      element("cards").replaceChildren(...cards);
+    }
+
+    async function refresh() {
+      const sequence = ++refreshSequence;
+      const notice = element("read-notice");
+      try {
+        if (config) {
+          const query = new URLSearchParams({ select: "metric,value,reporter,day,created_at", board: "eq." + BOARD, day: "gte." + localDay(-13), order: "created_at" });
+          const response = await fetch(apiUrl() + "?" + query, { headers: apiHeaders(), cache: "no-store" });
+          if (!response.ok) throw new Error("GET " + response.status);
+          const result = await response.json();
+          if (sequence !== refreshSequence) return;
+          readings = result;
+        } else {
+          readings = localRead();
+          updateStorageHint();
+        }
+        notice.hidden = true;
+        element("updated").textContent = "更新時間 " + formatTime(new Date());
+      } catch {
+        if (sequence !== refreshSequence) return;
+        notice.textContent = "讀取失敗，稍後會再試。";
+        notice.hidden = false;
+      }
+      renderCards();
+    }
+
+    async function submitReport(event) {
+      event.preventDefault();
+      const form = event.currentTarget;
+      const reporter = element("reporter");
+      const button = element("submit");
+      const feedback = element("form-status");
+      const name = reporter.value.trim();
+      reporter.setCustomValidity(name ? "" : "請填寫回報人姓名");
+      if (!form.reportValidity()) return;
+      const row = { board: BOARD, metric: element("metric").value, value: element("value").valueAsNumber, reporter: name, day: localDay() };
+      button.disabled = true;
+      feedback.textContent = "";
+      try {
+        if (config) {
+          const response = await fetch(apiUrl(), {
+            method: "POST",
+            headers: { ...apiHeaders(), Prefer: "return=minimal" },
+            body: JSON.stringify(row)
+          });
+          if (!response.ok) throw new Error("POST " + response.status);
+          feedback.textContent = "已存進雲端資料庫";
+        } else {
+          memory = [...localRead(), { ...row, created_at: new Date().toISOString() }];
+          if (!memoryOnly) {
+            try {
+              localStorage.setItem(storageKey, JSON.stringify(memory));
+            } catch {
+              memoryOnly = true;
+            }
+          }
+          feedback.textContent = memoryOnly ? "已暫存在這個頁面（還沒接雲端）" : "已存在這支手機（還沒接雲端）";
+        }
+        element("value").value = "";
+        await refresh();
+      } catch {
+        feedback.textContent = "送出失敗，請稍後再試。";
+      } finally {
+        button.disabled = false;
+      }
+    }
+
+    function showQr(input) {
+      const image = element("qr-image");
+      const address = element("qr-url");
+      const hint = element("qr-hint");
+      element("qr-dashboard").setAttribute("aria-pressed", String(!input));
+      element("qr-input").setAttribute("aria-pressed", String(input));
+      image.replaceChildren();
+      address.textContent = "";
+      if (!isWeb && location.protocol !== "file:") {
+        hint.textContent = "請用電腦的瀏覽器打開 index.html 再按 QR";
+        return;
+      }
+      const url = viewUrl(input).href;
+      address.textContent = url;
+      hint.textContent = MODES[mode][2];
+      try {
+        const qr = window.qrcode(0, "M");
+        qr.addData(url);
+        qr.make();
+        image.innerHTML = qr.createSvgTag(5, 20);
+        image.firstElementChild.setAttribute("role", "img");
+        image.firstElementChild.setAttribute("aria-label", input ? "回報數字 QR Code" : "看板 QR Code");
+      } catch {
+        image.textContent = "QR Code 載入失敗，可使用下方網址。";
+      }
+    }
+
+    function makeTouchIcon() {
+      const canvas = document.createElement("canvas");
+      canvas.width = canvas.height = 180;
+      const context = canvas.getContext("2d");
+      if (!context) return;
+      context.fillStyle = "#122748";
+      context.fillRect(0, 0, 180, 180);
+      context.fillStyle = "#ffffff";
+      context.font = 'bold 102px "Microsoft JhengHei", sans-serif';
+      context.textAlign = "center";
+      context.textBaseline = "middle";
+      context.fillText(COMPANY[0], 90, 94);
+      const icon = document.createElement("link");
+      icon.rel = "apple-touch-icon";
+      icon.href = canvas.toDataURL("image/png");
+      document.head.append(icon);
+    }
+
+    async function checkVersion(initialConfig) {
+      if (versionPending) return;
+      const indexUrl = new URL("index.html", location.href);
+      indexUrl.searchParams.set("vcheck", Date.now());
+      const [nextVersion, nextConfig] = await Promise.all([
+        fetch(indexUrl, { cache: "no-store" }).then(async (response) => {
+          if (!response.ok) return APP_VERSION;
+          return (await response.text()).match(/const APP_VERSION\s*=\s*"([^"]+)"/)?.[1] || APP_VERSION;
+        }).catch(() => APP_VERSION),
+        readConfig()
+      ]);
+      if (versionPending || (nextVersion === APP_VERSION && nextConfig === initialConfig)) return;
+      versionPending = true;
+      element("version-notice").hidden = false;
+      window.scrollTo(0, 0);
+      setTimeout(() => {
+        const url = new URL(location.href);
+        const configSuffix = nextConfig !== initialConfig ? "-" + Date.now().toString(36) : "";
+        url.searchParams.set("v", nextVersion + configSuffix);
+        location.replace(url.href);
+      }, 3000);
+    }
+
+    async function start() {
+      element("title").textContent = COMPANY + "經營看板";
+      element("version").textContent = "第 " + APP_VERSION + " 版";
+      element("dashboard-link").href = viewUrl(false).href;
+      element("input-link").href = viewUrl(true).href;
+      showView();
+      window.addEventListener("hashchange", showView);
+      for (const metric of METRICS) element("metric").add(new Option(metric.name + "（" + metric.unit + "）", metric.id));
+      const labelValue = () => {
+        const metric = METRICS.find((item) => item.id === element("metric").value);
+        element("value-label").textContent = "今天的數值（" + metric.unit + "）";
+      };
+      labelValue();
+      element("metric").addEventListener("change", labelValue);
+      element("reporter").addEventListener("input", (event) => event.currentTarget.setCustomValidity(""));
+      element("report-form").addEventListener("submit", submitReport);
+      element("open-qr").addEventListener("click", () => {
+        showQr(false);
+        element("qr-dialog").showModal();
+      });
+      element("qr-dashboard").addEventListener("click", () => showQr(false));
+      element("qr-input").addEventListener("click", () => showQr(true));
+      makeTouchIcon();
+      renderCards();
+      element("submit").disabled = true;
+      const initialConfig = isWeb ? await readConfig() : "";
+      if (initialConfig) {
+        try {
+          const parsed = JSON.parse(initialConfig);
+          if (typeof parsed.supabaseUrl !== "string" || typeof parsed.supabaseKey !== "string") throw new Error("Invalid config");
+          config = parsed;
+          mode = "cloud";
+        } catch {
+          const notice = element("read-notice");
+          notice.textContent = "讀取失敗，資料庫設定有誤。";
+          notice.hidden = false;
+        }
+      }
+      element("mode-name").textContent = MODES[mode][0];
+      element("mode-description").textContent = MODES[mode][1];
+      updateStorageHint();
+      element("submit").disabled = false;
+      if (!initialConfig || config) {
+        refresh();
+        setInterval(refresh, 10000);
+      }
+      if (isWeb) setInterval(() => checkVersion(initialConfig), 30000);
+    }
+
+    start();
+  </script>
+</body>
+</html>
